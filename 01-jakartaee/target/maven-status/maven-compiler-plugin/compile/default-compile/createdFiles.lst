@@ -1,0 +1,8 @@
+coffee\catalog\service\CoffeeSortService.class
+coffee\catalog\model\CoffeeSort.class
+coffee\catalog\service\CatalogException.class
+coffee\catalog\web\CoffeeSortServlet.class
+coffee\catalog\service\RoasterService.class
+coffee\catalog\web\RoasterServlet.class
+coffee\catalog\model\Roaster.class
+coffee\catalog\model\RoastLevel.class

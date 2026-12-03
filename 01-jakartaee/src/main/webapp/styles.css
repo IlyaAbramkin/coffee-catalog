@@ -1,0 +1,30 @@
+body {
+    font-family: Arial, sans-serif;
+    margin: 20px;
+}
+
+.links a {
+    margin-right: 12px;
+}
+
+table {
+    border-collapse: collapse;
+}
+
+th, td {
+    border: 1px solid #bbb;
+    padding: 6px;
+    text-align: left;
+}
+
+.delete-form {
+    display: inline;
+}
+
+form label {
+    display: block;
+}
+
+.error {
+    color: #a00000;
+}
