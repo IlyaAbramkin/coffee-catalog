@@ -3,6 +3,7 @@ package coffee.catalog.web;
 import coffee.catalog.model.CoffeeSort;
 import coffee.catalog.model.RoastLevel;
 import coffee.catalog.model.Roaster;
+import coffee.catalog.service.CatalogConflictException;
 import coffee.catalog.service.CatalogException;
 import coffee.catalog.service.CoffeeSortService;
 import coffee.catalog.service.RoasterService;
@@ -58,10 +59,12 @@ public class CoffeeSortServlet extends HttpServlet {
         try {
             if ("save".equals(action)) {
                 CoffeeSort coffeeSort = new CoffeeSort();
+                Long expectedVersion = null;
                 if (id != null && !id.isEmpty()) {
                     coffeeSort.setId(Long.valueOf(id));
+                    expectedVersion = Long.valueOf(request.getParameter("version"));
                 }
-                save(request, response, coffeeSort);
+                save(request, response, coffeeSort, expectedVersion);
             } else if ("delete".equals(action)) {
                 delete(request, response, Long.valueOf(id));
             } else {
@@ -72,27 +75,42 @@ public class CoffeeSortServlet extends HttpServlet {
         }
     }
 
-    private void save(HttpServletRequest request, HttpServletResponse response, CoffeeSort coffeeSort)
+    private void save(HttpServletRequest request, HttpServletResponse response, CoffeeSort coffeeSort,
+                      Long expectedVersion)
             throws ServletException, IOException {
         coffeeSort.setName(request.getParameter("name"));
         coffeeSort.setOriginRegion(request.getParameter("originRegion"));
+        try {
+            String stock = Objects.toString(request.getParameter("stock"), "");
+            coffeeSort.setStock(new BigDecimal(stock).intValueExact());
+        } catch (NumberFormatException | ArithmeticException e) {
+            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            request.setAttribute("stockError", "Введите остаток целым числом от 0 до 2147483647.");
+            showForm(request, response, coffeeSort);
+            return;
+        }
+
         String error;
+        int status = HttpServletResponse.SC_BAD_REQUEST;
         try {
             coffeeSort.setRoastLevel(RoastLevel.valueOf(Objects.toString(request.getParameter("roastLevel"), "")));
             coffeeSort.setPrice(new BigDecimal(Objects.toString(request.getParameter("price"), "")));
-            coffeeSort.setStock(Integer.parseInt(request.getParameter("stock")));
             Roaster roaster = new Roaster();
             roaster.setId(Long.valueOf(request.getParameter("roasterId")));
             coffeeSort.setRoaster(roaster);
-            service.save(coffeeSort);
+            service.save(coffeeSort, expectedVersion);
             response.sendRedirect(request.getContextPath() + "/coffee-sorts");
             return;
+        } catch (CatalogConflictException e) {
+            error = e.getMessage();
+            status = HttpServletResponse.SC_CONFLICT;
+            request.setAttribute("editConflict", true);
         } catch (CatalogException e) {
             error = e.getMessage();
         } catch (IllegalArgumentException e) {
-            error = "Проверьте степень обжарки, цену, остаток и обжарщика.";
+            error = "Проверьте степень обжарки, цену и обжарщика.";
         }
-        response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+        response.setStatus(status);
         request.setAttribute("error", error);
         showForm(request, response, coffeeSort);
     }
