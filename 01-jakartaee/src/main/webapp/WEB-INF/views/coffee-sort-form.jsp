@@ -19,6 +19,9 @@
 <c:if test="${not empty error}">
     <p class="error"><c:out value="${error}"/></p>
 </c:if>
+<c:if test="${editConflict}">
+    <p><a href="${coffeeSortsUrl}?action=edit&amp;id=${coffeeSort.id}">Открыть актуальную запись</a></p>
+</c:if>
 <c:choose>
     <c:when test="${empty roasters}">
         <p>Сначала <a href="${roastersUrl}?action=add">добавьте обжарщика</a>.</p>
@@ -28,6 +31,8 @@
             <input type="hidden" name="action" value="save">
             <c:if test="${not empty coffeeSort.id}">
                 <input type="hidden" name="id" value="${coffeeSort.id}">
+                <input type="hidden" name="version"
+                       value="<c:out value="${submitted ? param.version : coffeeSort.version}"/>">
             </c:if>
             <p>
                 <label for="name">Название</label>
@@ -59,7 +64,11 @@
             <p>
                 <label for="stock">Остаток, пачек</label>
                 <input id="stock" name="stock" type="number" min="0" max="2147483647" required
+                       <c:if test="${not empty stockError}">aria-invalid="true" aria-describedby="stock-error"</c:if>
                        value="<c:out value="${submitted ? param.stock : coffeeSort.stock}"/>">
+                <c:if test="${not empty stockError}">
+                    <span class="error" id="stock-error"><c:out value="${stockError}"/></span>
+                </c:if>
             </p>
             <p>
                 <label for="roasterId">Обжарщик</label>

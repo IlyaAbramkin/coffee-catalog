@@ -17,10 +17,14 @@
 <c:if test="${not empty error}">
     <p class="error"><c:out value="${error}"/></p>
 </c:if>
+<c:if test="${editConflict}">
+    <p><a href="${roastersUrl}?action=edit&amp;id=${roaster.id}">Открыть актуальную запись</a></p>
+</c:if>
 <form method="post" action="${roastersUrl}">
     <input type="hidden" name="action" value="save">
     <c:if test="${not empty roaster.id}">
         <input type="hidden" name="id" value="${roaster.id}">
+        <input type="hidden" name="version" value="<c:out value="${submitted ? param.version : roaster.version}"/>">
     </c:if>
     <p>
         <label for="name">Название</label>
@@ -40,7 +44,11 @@
     <p>
         <label for="foundedYear">Год основания</label>
         <input id="foundedYear" name="foundedYear" type="number" min="1" max="9999" required
+               <c:if test="${not empty foundedYearError}">aria-invalid="true" aria-describedby="foundedYear-error"</c:if>
                value="<c:out value="${submitted ? param.foundedYear : roaster.foundedYear}"/>">
+        <c:if test="${not empty foundedYearError}">
+            <span class="error" id="foundedYear-error"><c:out value="${foundedYearError}"/></span>
+        </c:if>
     </p>
     <button type="submit">Сохранить</button>
     <a href="${roastersUrl}">Отмена</a>
