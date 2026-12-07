@@ -1,0 +1,55 @@
+# Запуск из каталога лабораторной: docker compose up --build
+name: coffee-lab1
+
+services:
+  app:
+    build:
+      context: .
+      additional_contexts:
+        glassfish-bootstrap: ../docker/glassfish
+    init: true
+    stop_grace_period: 30s
+    environment:
+      COFFEE_DB_PASSWORD: ${COFFEE_DB_PASSWORD:-coffee-db-local}
+      GLASSFISH_ADMIN_PASSWORD: ${GLASSFISH_ADMIN_PASSWORD:-coffee-admin-local}
+      # Для ручного Deploy установить LAB1_AUTO_DEPLOY=false.
+      # WAR: docker compose cp app:/opt/catalog/app.war ./coffee-catalog.war
+      AUTO_DEPLOY: ${LAB1_AUTO_DEPLOY:-true}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${LAB1_HTTP_PORT:-8080}:8080"
+      - "127.0.0.1:${LAB1_ADMIN_PORT:-4848}:4848"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          test -f /opt/catalog/domains/.configured &&
+          if [ "$$AUTO_DEPLOY" = true ]; then
+            curl -fsS --max-time 4 http://127.0.0.1:8080/coffee-catalog/roasters >/dev/null;
+          else
+            curl -fksS --max-time 4 https://127.0.0.1:4848/ >/dev/null;
+          fi
+      interval: 10s
+      timeout: 5s
+      start_period: 2m
+      retries: 6
+
+  postgres:
+    image: postgres:17.12-bookworm
+    environment:
+      POSTGRES_DB: coffee_catalog
+      POSTGRES_USER: coffee_app
+      POSTGRES_PASSWORD: ${COFFEE_DB_PASSWORD:-coffee-db-local}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  postgres-data:

@@ -1,7 +1,0 @@
-<%@ page pageEncoding="UTF-8" %>
-<c:url var="roastersUrl" value="/roasters"/>
-<c:url var="coffeeSortsUrl" value="/coffee-sorts"/>
-<div class="links">
-    <a href="${coffeeSortsUrl}">Сорта кофе</a>
-    <a href="${roastersUrl}">Обжарщики</a>
-</div>

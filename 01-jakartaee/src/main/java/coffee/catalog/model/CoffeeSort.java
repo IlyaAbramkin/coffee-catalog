@@ -12,6 +12,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 @Entity
 @Table(name = "coffee_sorts")
@@ -19,6 +20,10 @@ public class CoffeeSort {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Version
+    @Column(nullable = false)
+    private long version;
 
     private String name;
 
@@ -32,8 +37,8 @@ public class CoffeeSort {
     private BigDecimal price;
     private int stock;
 
-    @ManyToOne
-    @JoinColumn(name = "roaster_id")
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "roaster_id", nullable = false)
     private Roaster roaster;
 
     public Long getId() {
@@ -42,6 +47,10 @@ public class CoffeeSort {
 
     public void setId(Long id) {
         this.id = id;
+    }
+
+    public long getVersion() {
+        return version;
     }
 
     public String getName() {

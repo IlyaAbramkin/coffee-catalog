@@ -1,14 +1,20 @@
 package coffee.catalog.service;
 
+import java.sql.SQLException;
 import java.util.List;
 
 import coffee.catalog.model.Roaster;
 import jakarta.ejb.Stateless;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.OptimisticLockException;
 import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.PersistenceException;
 
 @Stateless
 public class RoasterService {
+    private static final String HAS_COFFEE_SORTS = "Сначала удалите или перенесите сорта кофе этого обжарщика.";
+    private static final String FOREIGN_KEY_VIOLATION = "23503";
+
     @PersistenceContext(unitName = "coffeeCatalog")
     private EntityManager entityManager;
 
@@ -22,7 +28,7 @@ public class RoasterService {
         return entityManager.find(Roaster.class, id);
     }
 
-    public void save(Roaster roaster) {
+    public void save(Roaster roaster, Long expectedVersion) {
         roaster.setName(requiredText(roaster.getName(), "Название"));
         roaster.setCity(requiredText(roaster.getCity(), "Город"));
         roaster.setCountry(requiredText(roaster.getCountry(), "Страна"));
@@ -33,11 +39,25 @@ public class RoasterService {
 
         if (roaster.getId() == null) {
             entityManager.persist(roaster);
-        } else {
-            if (find(roaster.getId()) == null) {
-                throw new CatalogException("Обжарщик не найден.");
-            }
-            entityManager.merge(roaster);
+            return;
+        }
+
+        Roaster current = find(roaster.getId());
+        if (current == null) {
+            throw new CatalogException("Обжарщик не найден.");
+        }
+        if (expectedVersion == null || current.getVersion() != expectedVersion) {
+            throw new CatalogConflictException();
+        }
+
+        current.setName(roaster.getName());
+        current.setCity(roaster.getCity());
+        current.setCountry(roaster.getCountry());
+        current.setFoundedYear(roaster.getFoundedYear());
+        try {
+            entityManager.flush();
+        } catch (OptimisticLockException e) {
+            throw new CatalogConflictException(e);
         }
     }
 
@@ -52,10 +72,20 @@ public class RoasterService {
                 .setParameter("roaster", roaster)
                 .getSingleResult();
         if (coffeeCount > 0) {
-            throw new CatalogException("Сначала удалите или перенесите сорта кофе этого обжарщика.");
+            throw new CatalogException(HAS_COFFEE_SORTS);
         }
 
-        entityManager.remove(roaster);
+        try {
+            entityManager.remove(roaster);
+            entityManager.flush();
+        } catch (PersistenceException e) {
+            for (Throwable cause = e; cause != null; cause = cause.getCause()) {
+                if (cause instanceof SQLException failure && FOREIGN_KEY_VIOLATION.equals(failure.getSQLState())) {
+                    throw new CatalogException(HAS_COFFEE_SORTS, e);
+                }
+            }
+            throw e;
+        }
     }
 
     private String requiredText(String value, String field) {
