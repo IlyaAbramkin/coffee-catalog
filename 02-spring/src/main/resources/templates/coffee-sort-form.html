@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org"
+      th:with="editing=${coffeeSortForm.id != null or coffeeSortForm.version != null or #fields.hasErrors('${coffeeSortForm.id}')},
+               title=${editing ? 'Редактирование сорта кофе' : 'Новый сорт кофе'}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title}"></title>
+    <link rel="stylesheet" th:href="@{/styles.css}">
+</head>
+<body>
+<div th:replace="~{navigation :: menu}"></div>
+<h1 th:text="${title}"></h1>
+<p class="error" th:if="${error}" th:text="${error}"></p>
+<p class="error" id="id-error" th:errors="${coffeeSortForm.id}"></p>
+<p class="error" id="version-error" th:errors="${coffeeSortForm.version}"></p>
+<p th:if="${editConflict}">
+    <a th:href="@{/coffee-sorts(action='edit',id=${coffeeSortForm.id})}">Открыть актуальную запись</a>
+</p>
+<p th:if="${#lists.isEmpty(roasters)}">
+    Сначала <a th:href="@{/roasters(action='add')}">добавьте обжарщика</a>.
+</p>
+<form method="post" th:if="${not #lists.isEmpty(roasters) or #fields.hasErrors('${coffeeSortForm.*}')}"
+      th:action="@{/coffee-sorts}" th:object="${coffeeSortForm}">
+    <input type="hidden" name="action" value="save">
+    <input type="hidden" th:if="${editing}" th:field="*{id}">
+    <input type="hidden" th:if="${editing}" th:field="*{version}">
+    <p>
+        <label for="name">Название</label>
+        <input type="text" th:field="*{name}" required maxlength="120">
+        <span class="error" id="name-error" th:errors="*{name}"></span>
+    </p>
+    <p>
+        <label for="originRegion">Регион происхождения</label>
+        <input type="text" th:field="*{originRegion}" required maxlength="120">
+        <span class="error" id="originRegion-error" th:errors="*{originRegion}"></span>
+    </p>
+    <p>
+        <label for="roastLevel">Степень обжарки</label>
+        <select th:field="*{roastLevel}" required>
+            <option value="">Выберите степень обжарки</option>
+            <option th:each="level : ${roastLevels}" th:value="${level.name()}" th:text="${level.label}"></option>
+        </select>
+        <span class="error" id="roastLevel-error" th:errors="*{roastLevel}"></span>
+    </p>
+    <p>
+        <label for="price">Цена</label>
+        <input type="number" th:field="*{price}" min="0" max="99999999.99" step="0.01" required>
+        <span class="error" id="price-error" th:errors="*{price}"></span>
+    </p>
+    <p>
+        <label for="stock">Остаток, пачек</label>
+        <input type="number" th:field="*{stock}" min="0" max="2147483647" required>
+        <span class="error" id="stock-error" th:errors="*{stock}"></span>
+    </p>
+    <p>
+        <label for="roasterId">Обжарщик</label>
+        <select th:field="*{roasterId}" required>
+            <option value="">Выберите обжарщика</option>
+            <option th:each="roaster : ${roasters}" th:value="${roaster.id}" th:text="${roaster.name}"></option>
+        </select>
+        <span class="error" id="roasterId-error" th:errors="*{roasterId}"></span>
+    </p>
+    <button type="submit">Сохранить</button>
+    <a th:href="@{/coffee-sorts}">Отмена</a>
+</form>
+</body>
+</html>

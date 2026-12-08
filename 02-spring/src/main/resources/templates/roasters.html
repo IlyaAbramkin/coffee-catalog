@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Обжарщики</title>
+    <link rel="stylesheet" th:href="@{/styles.css}">
+</head>
+<body>
+<div th:replace="~{navigation :: menu}"></div>
+<h1>Обжарщики</h1>
+<p><a th:href="@{/roasters(action='add')}">Добавить обжарщика</a></p>
+<p class="error" th:if="${error}" th:text="${error}"></p>
+<p th:if="${#lists.isEmpty(roasters)}">Обжарщиков пока нет.</p>
+<table th:unless="${#lists.isEmpty(roasters)}">
+    <tr>
+        <th>Название</th>
+        <th>Город</th>
+        <th>Страна</th>
+        <th>Год основания</th>
+        <th>Действия</th>
+    </tr>
+    <tr th:each="roaster : ${roasters}">
+        <td th:text="${roaster.name}"></td>
+        <td th:text="${roaster.city}"></td>
+        <td th:text="${roaster.country}"></td>
+        <td th:text="${roaster.foundedYear}"></td>
+        <td>
+            <a th:href="@{/roasters(action='edit',id=${roaster.id})}">Редактировать</a>
+            <form class="delete-form" method="post" th:action="@{/roasters}">
+                <input type="hidden" name="action" value="delete">
+                <input type="hidden" name="id" th:value="${roaster.id}">
+                <button type="submit">Удалить</button>
+            </form>
+        </td>
+    </tr>
+</table>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Сорта кофе</title>
+    <link rel="stylesheet" th:href="@{/styles.css}">
+</head>
+<body>
+<div th:replace="~{navigation :: menu}"></div>
+<h1>Сорта кофе</h1>
+<p><a th:href="@{/coffee-sorts(action='add')}">Добавить сорт кофе</a></p>
+<p class="error" th:if="${error}" th:text="${error}"></p>
+<p th:if="${#lists.isEmpty(coffeeSorts)}">Сортов кофе пока нет.</p>
+<table th:unless="${#lists.isEmpty(coffeeSorts)}">
+    <tr>
+        <th>Название</th>
+        <th>Регион происхождения</th>
+        <th>Обжарка</th>
+        <th>Цена</th>
+        <th>Остаток, пачек</th>
+        <th>Обжарщик</th>
+        <th>Действия</th>
+    </tr>
+    <tr th:each="coffeeSort : ${coffeeSorts}">
+        <td th:text="${coffeeSort.name}"></td>
+        <td th:text="${coffeeSort.originRegion}"></td>
+        <td th:text="${coffeeSort.roastLevel.label}"></td>
+        <td th:text="${coffeeSort.price}"></td>
+        <td th:text="${coffeeSort.stock}"></td>
+        <td th:text="${coffeeSort.roaster.name}"></td>
+        <td>
+            <a th:href="@{/coffee-sorts(action='edit',id=${coffeeSort.id})}">Редактировать</a>
+            <form class="delete-form" method="post" th:action="@{/coffee-sorts}">
+                <input type="hidden" name="action" value="delete">
+                <input type="hidden" name="id" th:value="${coffeeSort.id}">
+                <button type="submit">Удалить</button>
+            </form>
+        </td>
+    </tr>
+</table>
+</body>
+</html>
