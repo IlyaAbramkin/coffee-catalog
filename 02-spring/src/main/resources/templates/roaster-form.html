@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org"
+      th:with="editing=${roasterForm.id != null or roasterForm.version != null or #fields.hasErrors('${roasterForm.id}')},
+               title=${editing ? 'Редактирование обжарщика' : 'Новый обжарщик'}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title}"></title>
+    <link rel="stylesheet" th:href="@{/styles.css}">
+</head>
+<body>
+<div th:replace="~{navigation :: menu}"></div>
+<h1 th:text="${title}"></h1>
+<p class="error" th:if="${error}" th:text="${error}"></p>
+<p class="error" id="id-error" th:errors="${roasterForm.id}"></p>
+<p class="error" id="version-error" th:errors="${roasterForm.version}"></p>
+<p th:if="${editConflict}">
+    <a th:href="@{/roasters(action='edit',id=${roasterForm.id})}">Открыть актуальную запись</a>
+</p>
+<form method="post" th:action="@{/roasters}" th:object="${roasterForm}">
+    <input type="hidden" name="action" value="save">
+    <input type="hidden" th:if="${editing}" th:field="*{id}">
+    <input type="hidden" th:if="${editing}" th:field="*{version}">
+    <p>
+        <label for="name">Название</label>
+        <input type="text" th:field="*{name}" required maxlength="120">
+        <span class="error" id="name-error" th:errors="*{name}"></span>
+    </p>
+    <p>
+        <label for="city">Город</label>
+        <input type="text" th:field="*{city}" required maxlength="120">
+        <span class="error" id="city-error" th:errors="*{city}"></span>
+    </p>
+    <p>
+        <label for="country">Страна</label>
+        <input type="text" th:field="*{country}" required maxlength="120">
+        <span class="error" id="country-error" th:errors="*{country}"></span>
+    </p>
+    <p>
+        <label for="foundedYear">Год основания</label>
+        <input type="number" th:field="*{foundedYear}" min="1" max="9999" required>
+        <span class="error" id="foundedYear-error" th:errors="*{foundedYear}"></span>
+    </p>
+    <button type="submit">Сохранить</button>
+    <a th:href="@{/roasters}">Отмена</a>
+</form>
+</body>
+</html>

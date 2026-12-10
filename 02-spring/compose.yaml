@@ -1,0 +1,41 @@
+# Запуск из каталога лабораторной: docker compose up --build
+name: coffee-lab2
+
+services:
+  app:
+    build: .
+    init: true
+    environment:
+      SERVER_ADDRESS: 0.0.0.0
+      COFFEE_DB_URL: jdbc:postgresql://postgres:5432/coffee_catalog_spring
+      COFFEE_DB_USER: coffee_app
+      COFFEE_DB_PASSWORD: ${COFFEE_DB_PASSWORD:-coffee-db-local}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${LAB2_HTTP_PORT:-8081}:8081"
+    healthcheck:
+      test: ["CMD", "curl", "-fsSL", "--max-time", "4", "-o", "/dev/null", "http://127.0.0.1:8081/"]
+      interval: 10s
+      timeout: 5s
+      start_period: 45s
+      retries: 6
+
+  postgres:
+    image: postgres:17.12-bookworm
+    environment:
+      POSTGRES_DB: coffee_catalog_spring
+      POSTGRES_USER: coffee_app
+      POSTGRES_PASSWORD: ${COFFEE_DB_PASSWORD:-coffee-db-local}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  postgres-data:
