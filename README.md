@@ -2,4 +2,4 @@
 
 - [Практическая работа №1 - каталог кофе на Jakarta EE](01-jakartaee/README.md)
 
-- [Практическая работа №2 - каталог кофе на Spring ](02-spring\README.md)
+- [Практическая работа №2 - каталог кофе на Spring ](02-spring/README.md)
