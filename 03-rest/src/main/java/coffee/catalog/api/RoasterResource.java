@@ -1,6 +1,7 @@
 package coffee.catalog.api;
 
 import coffee.catalog.model.Roaster;
+import coffee.catalog.service.CatalogConflictException;
 import coffee.catalog.service.CatalogException;
 import coffee.catalog.service.RoasterService;
 import jakarta.ejb.EJB;
@@ -53,17 +54,18 @@ public class RoasterResource {
                     .build();
         }
         roaster.setId(null);
+        roaster.setVersion(null);
         try {
-            service.save(roaster);
+            Roaster saved = service.save(roaster);
+            return Response.created(uriInfo.getAbsolutePathBuilder().path(saved.getId().toString()).build())
+                    .entity(saved)
+                    .build();
         } catch (CatalogException e) {
             return Response.status(Response.Status.BAD_REQUEST)
                     .entity(e.getMessage())
                     .type(MediaType.TEXT_PLAIN_TYPE)
                     .build();
         }
-        return Response.created(uriInfo.getAbsolutePathBuilder().path(roaster.getId().toString()).build())
-                .entity(roaster)
-                .build();
     }
 
     @PUT
@@ -83,14 +85,18 @@ public class RoasterResource {
         }
         roaster.setId(id);
         try {
-            service.save(roaster);
+            return Response.ok(service.save(roaster)).build();
+        } catch (CatalogConflictException e) {
+            return Response.status(Response.Status.CONFLICT)
+                    .entity(e.getMessage())
+                    .type(MediaType.TEXT_PLAIN_TYPE)
+                    .build();
         } catch (CatalogException e) {
             return Response.status(Response.Status.BAD_REQUEST)
                     .entity(e.getMessage())
                     .type(MediaType.TEXT_PLAIN_TYPE)
                     .build();
         }
-        return Response.ok(roaster).build();
     }
 
     @DELETE

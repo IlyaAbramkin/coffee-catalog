@@ -5,6 +5,7 @@ import java.util.List;
 import coffee.catalog.model.Roaster;
 import jakarta.ejb.Stateless;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.OptimisticLockException;
 import jakarta.persistence.PersistenceContext;
 
 @Stateless
@@ -22,7 +23,7 @@ public class RoasterService {
         return entityManager.find(Roaster.class, id);
     }
 
-    public void save(Roaster roaster) {
+    public Roaster save(Roaster roaster) {
         roaster.setName(requiredText(roaster.getName(), "Название"));
         roaster.setCity(requiredText(roaster.getCity(), "Город"));
         roaster.setCountry(requiredText(roaster.getCountry(), "Страна"));
@@ -33,12 +34,31 @@ public class RoasterService {
 
         if (roaster.getId() == null) {
             entityManager.persist(roaster);
-        } else {
-            if (find(roaster.getId()) == null) {
-                throw new CatalogException("Обжарщик не найден.");
-            }
-            entityManager.merge(roaster);
+            entityManager.flush();
+            return roaster;
         }
+
+        if (roaster.getVersion() == null) {
+            throw new CatalogException("Передайте версию записи для редактирования.");
+        }
+        Roaster current = find(roaster.getId());
+        if (current == null) {
+            throw new CatalogException("Обжарщик не найден.");
+        }
+        if (!roaster.getVersion().equals(current.getVersion())) {
+            throw new CatalogConflictException();
+        }
+
+        current.setName(roaster.getName());
+        current.setCity(roaster.getCity());
+        current.setCountry(roaster.getCountry());
+        current.setFoundedYear(roaster.getFoundedYear());
+        try {
+            entityManager.flush();
+        } catch (OptimisticLockException e) {
+            throw new CatalogConflictException(e);
+        }
+        return current;
     }
 
     public void delete(Long id) {

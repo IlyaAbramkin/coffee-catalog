@@ -1,6 +1,7 @@
 package coffee.catalog.web;
 
 import coffee.catalog.model.Roaster;
+import coffee.catalog.service.CatalogConflictException;
 import coffee.catalog.service.CatalogException;
 import coffee.catalog.service.RoasterService;
 import jakarta.ejb.EJB;
@@ -52,6 +53,7 @@ public class RoasterServlet extends HttpServlet {
                 Roaster roaster = new Roaster();
                 if (id != null && !id.isEmpty()) {
                     roaster.setId(Long.valueOf(id));
+                    roaster.setVersion(Long.valueOf(request.getParameter("version")));
                 }
                 save(request, response, roaster);
             } else if ("delete".equals(action)) {
@@ -70,6 +72,7 @@ public class RoasterServlet extends HttpServlet {
         roaster.setCity(request.getParameter("city"));
         roaster.setCountry(request.getParameter("country"));
         String error;
+        int status = HttpServletResponse.SC_BAD_REQUEST;
         try {
             roaster.setFoundedYear(Integer.parseInt(request.getParameter("foundedYear")));
             service.save(roaster);
@@ -77,10 +80,14 @@ public class RoasterServlet extends HttpServlet {
             return;
         } catch (NumberFormatException e) {
             error = "Введите год основания целым числом.";
+        } catch (CatalogConflictException e) {
+            error = e.getMessage();
+            status = HttpServletResponse.SC_CONFLICT;
+            request.setAttribute("editConflict", true);
         } catch (CatalogException e) {
             error = e.getMessage();
         }
-        response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+        response.setStatus(status);
         request.setAttribute("error", error);
         showForm(request, response, roaster);
     }

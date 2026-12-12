@@ -12,17 +12,22 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import jakarta.xml.bind.annotation.XmlRootElement;
 import jakarta.xml.bind.annotation.XmlType;
 
 @Entity
 @Table(name = "coffee_sorts")
 @XmlRootElement(name = "coffeeSort")
-@XmlType(propOrder = {"id", "name", "originRegion", "roastLevel", "price", "stock", "roaster"})
+@XmlType(propOrder = {"id", "version", "name", "originRegion", "roastLevel", "price", "stock", "roaster"})
 public class CoffeeSort {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Version
+    @Column(nullable = false)
+    private Long version;
 
     private String name;
 
@@ -46,6 +51,14 @@ public class CoffeeSort {
 
     public void setId(Long id) {
         this.id = id;
+    }
+
+    public Long getVersion() {
+        return version;
+    }
+
+    public void setVersion(Long version) {
+        this.version = version;
     }
 
     public String getName() {

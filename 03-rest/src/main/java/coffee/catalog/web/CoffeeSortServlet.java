@@ -3,6 +3,7 @@ package coffee.catalog.web;
 import coffee.catalog.model.CoffeeSort;
 import coffee.catalog.model.RoastLevel;
 import coffee.catalog.model.Roaster;
+import coffee.catalog.service.CatalogConflictException;
 import coffee.catalog.service.CatalogException;
 import coffee.catalog.service.CoffeeSortService;
 import coffee.catalog.service.RoasterService;
@@ -60,6 +61,7 @@ public class CoffeeSortServlet extends HttpServlet {
                 CoffeeSort coffeeSort = new CoffeeSort();
                 if (id != null && !id.isEmpty()) {
                     coffeeSort.setId(Long.valueOf(id));
+                    coffeeSort.setVersion(Long.valueOf(request.getParameter("version")));
                 }
                 save(request, response, coffeeSort);
             } else if ("delete".equals(action)) {
@@ -77,6 +79,7 @@ public class CoffeeSortServlet extends HttpServlet {
         coffeeSort.setName(request.getParameter("name"));
         coffeeSort.setOriginRegion(request.getParameter("originRegion"));
         String error;
+        int status = HttpServletResponse.SC_BAD_REQUEST;
         try {
             coffeeSort.setRoastLevel(RoastLevel.valueOf(Objects.toString(request.getParameter("roastLevel"), "")));
             coffeeSort.setPrice(new BigDecimal(Objects.toString(request.getParameter("price"), "")));
@@ -87,12 +90,16 @@ public class CoffeeSortServlet extends HttpServlet {
             service.save(coffeeSort);
             response.sendRedirect(request.getContextPath() + "/coffee-sorts");
             return;
+        } catch (CatalogConflictException e) {
+            error = e.getMessage();
+            status = HttpServletResponse.SC_CONFLICT;
+            request.setAttribute("editConflict", true);
         } catch (CatalogException e) {
             error = e.getMessage();
         } catch (IllegalArgumentException e) {
             error = "Проверьте степень обжарки, цену, остаток и обжарщика.";
         }
-        response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+        response.setStatus(status);
         request.setAttribute("error", error);
         showForm(request, response, coffeeSort);
     }

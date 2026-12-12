@@ -7,6 +7,7 @@ import coffee.catalog.model.CoffeeSort;
 import coffee.catalog.model.Roaster;
 import jakarta.ejb.Stateless;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.OptimisticLockException;
 import jakarta.persistence.PersistenceContext;
 
 @Stateless
@@ -27,7 +28,7 @@ public class CoffeeSortService {
         return entityManager.find(CoffeeSort.class, id);
     }
 
-    public void save(CoffeeSort sort) {
+    public CoffeeSort save(CoffeeSort sort) {
         sort.setName(requiredText(sort.getName(), "Название"));
         sort.setOriginRegion(requiredText(sort.getOriginRegion(), "Регион происхождения"));
 
@@ -50,16 +51,36 @@ public class CoffeeSortService {
         if (roaster == null) {
             throw new CatalogException("Обжарщик не найден.");
         }
-        sort.setRoaster(roaster);
-
         if (sort.getId() == null) {
+            sort.setRoaster(roaster);
             entityManager.persist(sort);
-        } else {
-            if (find(sort.getId()) == null) {
-                throw new CatalogException("Сорт кофе не найден.");
-            }
-            entityManager.merge(sort);
+            entityManager.flush();
+            return sort;
         }
+
+        if (sort.getVersion() == null) {
+            throw new CatalogException("Передайте версию записи для редактирования.");
+        }
+        CoffeeSort current = find(sort.getId());
+        if (current == null) {
+            throw new CatalogException("Сорт кофе не найден.");
+        }
+        if (!sort.getVersion().equals(current.getVersion())) {
+            throw new CatalogConflictException();
+        }
+
+        current.setName(sort.getName());
+        current.setOriginRegion(sort.getOriginRegion());
+        current.setRoastLevel(sort.getRoastLevel());
+        current.setPrice(price);
+        current.setStock(sort.getStock());
+        current.setRoaster(roaster);
+        try {
+            entityManager.flush();
+        } catch (OptimisticLockException e) {
+            throw new CatalogConflictException(e);
+        }
+        return current;
     }
 
     public void delete(Long id) {

@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import coffee.catalog.model.CoffeeSort;
+import coffee.catalog.service.CatalogConflictException;
 import coffee.catalog.service.CatalogException;
 import coffee.catalog.service.CoffeeSortService;
 import jakarta.ejb.EJB;
@@ -67,17 +68,18 @@ public class CoffeeSortResource {
                     .build();
         }
         sort.setId(null);
+        sort.setVersion(null);
         try {
-            service.save(sort);
+            CoffeeSort saved = service.save(sort);
+            return Response.created(uriInfo.getAbsolutePathBuilder().path(saved.getId().toString()).build())
+                    .entity(saved)
+                    .build();
         } catch (CatalogException e) {
             return Response.status(Response.Status.BAD_REQUEST)
                     .entity(e.getMessage())
                     .type(MediaType.TEXT_PLAIN_TYPE)
                     .build();
         }
-        return Response.created(uriInfo.getAbsolutePathBuilder().path(sort.getId().toString()).build())
-                .entity(sort)
-                .build();
     }
 
     @PUT
@@ -97,14 +99,18 @@ public class CoffeeSortResource {
         }
         sort.setId(id);
         try {
-            service.save(sort);
+            return Response.ok(service.save(sort)).build();
+        } catch (CatalogConflictException e) {
+            return Response.status(Response.Status.CONFLICT)
+                    .entity(e.getMessage())
+                    .type(MediaType.TEXT_PLAIN_TYPE)
+                    .build();
         } catch (CatalogException e) {
             return Response.status(Response.Status.BAD_REQUEST)
                     .entity(e.getMessage())
                     .type(MediaType.TEXT_PLAIN_TYPE)
                     .build();
         }
-        return Response.ok(sort).build();
     }
 
     @DELETE
