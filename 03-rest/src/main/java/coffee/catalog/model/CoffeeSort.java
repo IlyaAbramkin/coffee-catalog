@@ -41,8 +41,8 @@ public class CoffeeSort {
     private BigDecimal price;
     private int stock;
 
-    @ManyToOne
-    @JoinColumn(name = "roaster_id")
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "roaster_id", nullable = false)
     private Roaster roaster;
 
     public Long getId() {
