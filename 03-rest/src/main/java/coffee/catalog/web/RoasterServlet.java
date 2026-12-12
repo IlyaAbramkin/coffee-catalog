@@ -12,6 +12,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
+import java.math.BigDecimal;
+import java.util.Objects;
 
 @WebServlet("/roasters")
 public class RoasterServlet extends HttpServlet {
@@ -71,15 +73,22 @@ public class RoasterServlet extends HttpServlet {
         roaster.setName(request.getParameter("name"));
         roaster.setCity(request.getParameter("city"));
         roaster.setCountry(request.getParameter("country"));
+        try {
+            String year = Objects.toString(request.getParameter("foundedYear"), "");
+            roaster.setFoundedYear(new BigDecimal(year).intValueExact());
+        } catch (NumberFormatException | ArithmeticException e) {
+            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            request.setAttribute("foundedYearError", "Введите год основания целым числом от 1 до 9999.");
+            showForm(request, response, roaster);
+            return;
+        }
+
         String error;
         int status = HttpServletResponse.SC_BAD_REQUEST;
         try {
-            roaster.setFoundedYear(Integer.parseInt(request.getParameter("foundedYear")));
             service.save(roaster);
             response.sendRedirect(request.getContextPath() + "/roasters");
             return;
-        } catch (NumberFormatException e) {
-            error = "Введите год основания целым числом.";
         } catch (CatalogConflictException e) {
             error = e.getMessage();
             status = HttpServletResponse.SC_CONFLICT;
