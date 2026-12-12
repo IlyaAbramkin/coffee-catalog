@@ -60,17 +60,15 @@ public class CoffeeSortResource {
     }
 
     @POST
-    public Response create(CoffeeSort sort, @Context UriInfo uriInfo) {
-        if (sort == null) {
+    public Response create(CoffeeSortRequest request, @Context UriInfo uriInfo) {
+        if (request == null) {
             return Response.status(Response.Status.BAD_REQUEST)
                     .entity("Передайте данные сорта кофе.")
                     .type(MediaType.TEXT_PLAIN_TYPE)
                     .build();
         }
-        sort.setId(null);
-        sort.setVersion(null);
         try {
-            CoffeeSort saved = service.save(sort);
+            CoffeeSort saved = service.save(request.toCoffeeSort(null));
             return Response.created(uriInfo.getAbsolutePathBuilder().path(saved.getId().toString()).build())
                     .entity(saved)
                     .build();
@@ -84,22 +82,21 @@ public class CoffeeSortResource {
 
     @PUT
     @Path("/{id}")
-    public Response update(@PathParam("id") Long id, CoffeeSort sort) {
+    public Response update(@PathParam("id") Long id, CoffeeSortRequest request) {
         if (service.find(id) == null) {
             return Response.status(Response.Status.NOT_FOUND)
                     .entity(NOT_FOUND)
                     .type(MediaType.TEXT_PLAIN_TYPE)
                     .build();
         }
-        if (sort == null) {
+        if (request == null) {
             return Response.status(Response.Status.BAD_REQUEST)
                     .entity("Передайте данные сорта кофе.")
                     .type(MediaType.TEXT_PLAIN_TYPE)
                     .build();
         }
-        sort.setId(id);
         try {
-            return Response.ok(service.save(sort)).build();
+            return Response.ok(service.save(request.toCoffeeSort(id))).build();
         } catch (CatalogConflictException e) {
             return Response.status(Response.Status.CONFLICT)
                     .entity(e.getMessage())

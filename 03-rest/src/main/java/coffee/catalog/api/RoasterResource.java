@@ -46,17 +46,15 @@ public class RoasterResource {
     }
 
     @POST
-    public Response create(Roaster roaster, @Context UriInfo uriInfo) {
-        if (roaster == null) {
+    public Response create(RoasterRequest request, @Context UriInfo uriInfo) {
+        if (request == null) {
             return Response.status(Response.Status.BAD_REQUEST)
                     .entity("Передайте данные обжарщика.")
                     .type(MediaType.TEXT_PLAIN_TYPE)
                     .build();
         }
-        roaster.setId(null);
-        roaster.setVersion(null);
         try {
-            Roaster saved = service.save(roaster);
+            Roaster saved = service.save(request.toRoaster(null));
             return Response.created(uriInfo.getAbsolutePathBuilder().path(saved.getId().toString()).build())
                     .entity(saved)
                     .build();
@@ -70,22 +68,21 @@ public class RoasterResource {
 
     @PUT
     @Path("/{id}")
-    public Response update(@PathParam("id") Long id, Roaster roaster) {
+    public Response update(@PathParam("id") Long id, RoasterRequest request) {
         if (service.find(id) == null) {
             return Response.status(Response.Status.NOT_FOUND)
                     .entity(NOT_FOUND)
                     .type(MediaType.TEXT_PLAIN_TYPE)
                     .build();
         }
-        if (roaster == null) {
+        if (request == null) {
             return Response.status(Response.Status.BAD_REQUEST)
                     .entity("Передайте данные обжарщика.")
                     .type(MediaType.TEXT_PLAIN_TYPE)
                     .build();
         }
-        roaster.setId(id);
         try {
-            return Response.ok(service.save(roaster)).build();
+            return Response.ok(service.save(request.toRoaster(id))).build();
         } catch (CatalogConflictException e) {
             return Response.status(Response.Status.CONFLICT)
                     .entity(e.getMessage())
