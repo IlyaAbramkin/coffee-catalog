@@ -1,0 +1,52 @@
+# Запуск из каталога лабораторной: docker compose up --build
+name: coffee-lab4
+
+services:
+  app:
+    build:
+      context: .
+      additional_contexts:
+        glassfish-bootstrap: ../docker/glassfish
+    init: true
+    stop_grace_period: 30s
+    environment:
+      COFFEE_DB_PASSWORD: ${COFFEE_DB_PASSWORD:-coffee-db-local}
+      GLASSFISH_ADMIN_PASSWORD: ${GLASSFISH_ADMIN_PASSWORD:-coffee-admin-local}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    ports:
+      - "127.0.0.1:${LAB4_HTTP_PORT:-8083}:8080"
+      - "127.0.0.1:${LAB4_ADMIN_PORT:-4850}:4848"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "--max-time", "4", "-o", "/dev/null", "http://127.0.0.1:8080/coffee-catalog-jms/roasters"]
+      interval: 10s
+      timeout: 5s
+      start_period: 2m
+      retries: 6
+
+  postgres:
+    image: postgres:17.12-bookworm
+    environment:
+      POSTGRES_DB: coffee_catalog
+      POSTGRES_USER: coffee_app
+      POSTGRES_PASSWORD: ${COFFEE_DB_PASSWORD:-coffee-db-local}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./db/audit.sql:/docker-entrypoint-initdb.d/02-audit.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:v1.34.0
+    ports:
+      - "127.0.0.1:${MAILPIT_HTTP_PORT:-8025}:8025"
+
+volumes:
+  postgres-data:
