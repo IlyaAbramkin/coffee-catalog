@@ -3,6 +3,8 @@ package coffee.catalog.jms;
 import java.io.StringReader;
 import java.util.UUID;
 
+import coffee.catalog.model.CatalogRules;
+import coffee.catalog.model.RoastLevel;
 import jakarta.jms.JMSException;
 import jakarta.jms.Message;
 import jakarta.jms.TextMessage;
@@ -40,8 +42,9 @@ public record CatalogChange(String eventId, String operation, String entityType,
             Integer stock = readStock(data, "stock");
 
             if (!UUID.fromString(eventId).toString().equals(eventId) || entityId <= 0
-                    || entityName.isBlank() || details == null || details.isEmpty()
-                    || !validStocks(entityType, operation, previousStock, stock)) {
+                    || !CatalogRules.validText(entityName) || details == null
+                    || !entityName.equals(details.getString("name", null))
+                    || !validDetails(entityType, operation, details, previousStock, stock)) {
                 return null;
             }
             return new CatalogChange(eventId, operation, entityType, entityId, entityName,
@@ -63,15 +66,30 @@ public record CatalogChange(String eventId, String operation, String entityType,
         return stock;
     }
 
-    private static boolean validStocks(String entityType, String operation, Integer previousStock, Integer stock) {
+    private static boolean validDetails(String entityType, String operation, JsonObject details,
+                                        Integer previousStock, Integer stock) {
         if (ROASTER.equals(entityType)) {
             return previousStock == null && stock == null
-                    && (INSERT.equals(operation) || UPDATE.equals(operation) || DELETE.equals(operation));
+                    && (INSERT.equals(operation) || UPDATE.equals(operation) || DELETE.equals(operation))
+                    && CatalogRules.validText(details.getString("city"))
+                    && CatalogRules.validText(details.getString("country"))
+                    && CatalogRules.validFoundedYear(details.getJsonNumber("foundedYear").intValueExact());
         }
-        return COFFEE_SORT.equals(entityType) && switch (operation) {
-            case INSERT -> previousStock == null && stock != null;
-            case UPDATE -> previousStock != null && stock != null;
-            case DELETE -> previousStock != null && stock == null;
+        if (!COFFEE_SORT.equals(entityType)) {
+            return false;
+        }
+
+        RoastLevel.valueOf(details.getString("roastLevel"));
+        if (!CatalogRules.validText(details.getString("originRegion"))
+                || !CatalogRules.validPrice(details.getJsonNumber("price").bigDecimalValue())
+                || details.getJsonNumber("roasterId").longValueExact() <= 0) {
+            return false;
+        }
+        int snapshotStock = details.getJsonNumber("stock").intValueExact();
+        return switch (operation) {
+            case INSERT -> previousStock == null && stock != null && snapshotStock == stock;
+            case UPDATE -> previousStock != null && stock != null && snapshotStock == stock;
+            case DELETE -> previousStock != null && stock == null && snapshotStock == previousStock;
             default -> false;
         };
     }
