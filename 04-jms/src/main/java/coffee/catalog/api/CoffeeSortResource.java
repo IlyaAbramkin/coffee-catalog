@@ -94,8 +94,8 @@ public class CoffeeSortResource {
         } catch (NumberFormatException e) {
             throw badRequest("Укажите остаток целым числом от 0 до 2147483647.");
         }
-        CoffeeSort sort = request.toCoffeeSort(id, stock);
         try {
+            CoffeeSort sort = request.toCoffeeSort(id, stock);
             return service.save(sort, id == null ? null : request.requireVersion());
         } catch (CatalogConflictException e) {
             throw new WebApplicationException(Response.status(Response.Status.CONFLICT)

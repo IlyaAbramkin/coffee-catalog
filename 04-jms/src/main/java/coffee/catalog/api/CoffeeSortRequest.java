@@ -5,6 +5,7 @@ import java.math.BigDecimal;
 import coffee.catalog.model.CoffeeSort;
 import coffee.catalog.model.RoastLevel;
 import coffee.catalog.model.Roaster;
+import coffee.catalog.service.CatalogException;
 import jakarta.xml.bind.annotation.XmlElement;
 import jakarta.xml.bind.annotation.XmlRootElement;
 
@@ -17,7 +18,24 @@ public class CoffeeSortRequest extends VersionedRequest {
     // Проверяем исходное значение до округления JSON-числа или замены пустого XML-элемента нулём.
     @XmlElement(nillable = true)
     public String stock;
-    public Roaster roaster;
+    public RoasterRef roaster;
+
+    public static class RoasterRef {
+        public BigDecimal id;
+
+        Roaster toRoaster() {
+            if (id == null || id.signum() <= 0) {
+                throw new CatalogException("Выберите обжарщика.");
+            }
+            Roaster owner = new Roaster();
+            try {
+                owner.setId(id.longValueExact());
+            } catch (ArithmeticException e) {
+                throw new CatalogException("Некорректный идентификатор обжарщика.", e);
+            }
+            return owner;
+        }
+    }
 
     CoffeeSort toCoffeeSort(Long id, int validatedStock) {
         CoffeeSort sort = new CoffeeSort();
@@ -27,7 +45,9 @@ public class CoffeeSortRequest extends VersionedRequest {
         sort.setRoastLevel(roastLevel);
         sort.setPrice(price);
         sort.setStock(validatedStock);
-        sort.setRoaster(roaster);
+        if (roaster != null) {
+            sort.setRoaster(roaster.toRoaster());
+        }
         return sort;
     }
 }

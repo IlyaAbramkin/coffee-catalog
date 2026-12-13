@@ -48,6 +48,8 @@ public class RoasterVersionTest {
         }
         long version = Long.parseLong(input.group(1));
         expect(version, before.getJsonNumber("version").longValueExact(), "form and REST version");
+        checkInvalidYears(client, item, name, version);
+        expect(before, get(client, item), "invalid year must not change the roaster");
         expect(400, client.send(json(item, "PUT", name, "Moscow", null),
                 HttpResponse.BodyHandlers.discarding()).statusCode(), "PUT without version");
 
@@ -103,6 +105,27 @@ public class RoasterVersionTest {
         }
         Thread.sleep(500);
         expect(1, count(db, updates), "only the actual city change reaches the audit");
+    }
+
+    private static void checkInvalidYears(HttpClient client, URI item, String name, long version) throws Exception {
+        for (String format : List.of("json", "xml")) {
+            for (String year : List.of("2020.5", "4294969316", "abc")) {
+                String body = format.equals("json") ? """
+                        {"name":"%s","city":"Perm","country":"Russia","version":%d,"foundedYear":%s}
+                        """.formatted(name, version, year.equals("abc") ? "\"abc\"" : year)
+                        : """
+                        <roaster><version>%d</version><name>%s</name><city>Perm</city>
+                        <country>Russia</country><foundedYear>%s</foundedYear></roaster>
+                        """.formatted(version, name, year);
+                for (String method : List.of("POST", "PUT")) {
+                    var request = HttpRequest.newBuilder(method.equals("POST") ? API : item).timeout(TIMEOUT)
+                            .header("Content-Type", "application/" + format)
+                            .method(method, HttpRequest.BodyPublishers.ofString(body)).build();
+                    expect(400, client.send(request, HttpResponse.BodyHandlers.discarding()).statusCode(),
+                            format + " " + method + " foundedYear=" + year);
+                }
+            }
+        }
     }
 
     private static HttpRequest editForm(long id, long version, String name, String city) {

@@ -1,4 +1,5 @@
 import java.io.StringReader;
+import java.math.BigInteger;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -76,6 +77,14 @@ public class CoffeeSortRequestTest {
                 }
                 expect(List.of("10.00:8"), stored(name), scenario + " must preserve price, stock and row count");
             }
+            String overflow = BigInteger.ONE.shiftLeft(64).add(BigInteger.valueOf(roasterId)).toString();
+            for (String id : List.of(roasterId + ".9", overflow, "0", "-1", format.equals("json") ? "\"abc\"" : "abc")) {
+                var update = send(format, "PUT", item, name, 15, "0", original, id);
+                var create = send(format, "POST", SORTS, name, 15, "0", null, id);
+                expect(List.of(400, 400), List.of(update.statusCode(), create.statusCode()),
+                        format + " roaster.id=" + id + " PUT/POST");
+            }
+            expect(List.of("10.00:8"), stored(name), "invalid roaster ID must preserve the sort");
             expectEffects(name, List.of("INSERT:8"), 0);
 
             expect(201, send(format, "POST", SORTS, zeroName, 10, "0", null).statusCode(), "create with zero");
@@ -145,17 +154,22 @@ public class CoffeeSortRequestTest {
     private HttpResponse<String> send(String format, String method, URI url, String name, int price, String stock,
                                       Long version)
             throws Exception {
+        return send(format, method, url, name, price, stock, version, Long.toString(roasterId));
+    }
+
+    private HttpResponse<String> send(String format, String method, URI url, String name, int price, String stock,
+                                      Long version, String ownerId) throws Exception {
         String body = format.equals("json") ? """
                 {%s "name":"%s","originRegion":"Brazil","roastLevel":"LIGHT","price":%d,
-                 %s "roaster":{"id":%d}}
+                 %s "roaster":{"id":%s}}
                 """.formatted(version == null ? "" : "\"version\":" + version + ",", name, price,
-                        stock.isEmpty() ? "" : "\"stock\":" + stock + ",", roasterId)
+                        stock.isEmpty() ? "" : "\"stock\":" + stock + ",", ownerId)
                 : """
                 <coffeeSort>%s<name>%s</name><originRegion>Brazil</originRegion><roastLevel>LIGHT</roastLevel>
-                <price>%d</price>%s<roaster><id>%d</id></roaster></coffeeSort>
+                <price>%d</price>%s<roaster><id>%s</id></roaster></coffeeSort>
                 """.formatted(version == null ? "" : "<version>" + version + "</version>", name, price,
                         stock.isEmpty() || stock.startsWith("<")
-                        ? stock : "<stock>" + stock + "</stock>", roasterId);
+                        ? stock : "<stock>" + stock + "</stock>", ownerId);
         var request = HttpRequest.newBuilder(url).timeout(TIMEOUT)
                 .header("Content-Type", "application/" + format).header("Accept", "application/" + format)
                 .method(method, HttpRequest.BodyPublishers.ofString(body)).build();
