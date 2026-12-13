@@ -44,7 +44,11 @@
     <p>
         <label for="foundedYear">Год основания</label>
         <input id="foundedYear" name="foundedYear" type="number" min="1" max="9999" required
+               <c:if test="${not empty foundedYearError}">aria-invalid="true" aria-describedby="foundedYear-error"</c:if>
                value="<c:out value="${submitted ? param.foundedYear : roaster.foundedYear}"/>">
+        <c:if test="${not empty foundedYearError}">
+            <span class="error" id="foundedYear-error"><c:out value="${foundedYearError}"/></span>
+        </c:if>
     </p>
     <button type="submit">Сохранить</button>
     <a href="${roastersUrl}">Отмена</a>

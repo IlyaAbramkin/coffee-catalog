@@ -80,12 +80,21 @@ public class CoffeeSortServlet extends HttpServlet {
             throws ServletException, IOException {
         coffeeSort.setName(request.getParameter("name"));
         coffeeSort.setOriginRegion(request.getParameter("originRegion"));
+        try {
+            String stock = Objects.toString(request.getParameter("stock"), "");
+            coffeeSort.setStock(new BigDecimal(stock).intValueExact());
+        } catch (NumberFormatException | ArithmeticException e) {
+            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            request.setAttribute("stockError", "Введите остаток целым числом от 0 до 2147483647.");
+            showForm(request, response, coffeeSort);
+            return;
+        }
+
         String error;
         int status = HttpServletResponse.SC_BAD_REQUEST;
         try {
             coffeeSort.setRoastLevel(RoastLevel.valueOf(Objects.toString(request.getParameter("roastLevel"), "")));
             coffeeSort.setPrice(new BigDecimal(Objects.toString(request.getParameter("price"), "")));
-            coffeeSort.setStock(Integer.parseInt(request.getParameter("stock")));
             Roaster roaster = new Roaster();
             roaster.setId(Long.valueOf(request.getParameter("roasterId")));
             coffeeSort.setRoaster(roaster);
@@ -99,7 +108,7 @@ public class CoffeeSortServlet extends HttpServlet {
         } catch (CatalogException e) {
             error = e.getMessage();
         } catch (IllegalArgumentException e) {
-            error = "Проверьте степень обжарки, цену, остаток и обжарщика.";
+            error = "Проверьте степень обжарки, цену и обжарщика.";
         }
         response.setStatus(status);
         request.setAttribute("error", error);

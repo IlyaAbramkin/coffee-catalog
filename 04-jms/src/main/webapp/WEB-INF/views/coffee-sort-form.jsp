@@ -63,7 +63,11 @@
             <p>
                 <label for="stock">Остаток, пачек</label>
                 <input id="stock" name="stock" type="number" min="0" max="2147483647" required
+                       <c:if test="${not empty stockError}">aria-invalid="true" aria-describedby="stock-error"</c:if>
                        value="<c:out value="${submitted ? param.stock : coffeeSort.stock}"/>">
+                <c:if test="${not empty stockError}">
+                    <span class="error" id="stock-error"><c:out value="${stockError}"/></span>
+                </c:if>
             </p>
             <p>
                 <label for="roasterId">Обжарщик</label>
