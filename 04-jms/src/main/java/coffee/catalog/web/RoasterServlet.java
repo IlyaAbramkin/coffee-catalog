@@ -1,6 +1,7 @@
 package coffee.catalog.web;
 
 import coffee.catalog.model.Roaster;
+import coffee.catalog.service.CatalogConflictException;
 import coffee.catalog.service.CatalogException;
 import coffee.catalog.service.RoasterService;
 import jakarta.ejb.EJB;
@@ -50,10 +51,12 @@ public class RoasterServlet extends HttpServlet {
         try {
             if ("save".equals(action)) {
                 Roaster roaster = new Roaster();
+                Long expectedVersion = null;
                 if (id != null && !id.isEmpty()) {
                     roaster.setId(Long.valueOf(id));
+                    expectedVersion = Long.valueOf(request.getParameter("version"));
                 }
-                save(request, response, roaster);
+                save(request, response, roaster, expectedVersion);
             } else if ("delete".equals(action)) {
                 delete(request, response, Long.valueOf(id));
             } else {
@@ -64,23 +67,29 @@ public class RoasterServlet extends HttpServlet {
         }
     }
 
-    private void save(HttpServletRequest request, HttpServletResponse response, Roaster roaster)
+    private void save(HttpServletRequest request, HttpServletResponse response, Roaster roaster,
+                      Long expectedVersion)
             throws ServletException, IOException {
         roaster.setName(request.getParameter("name"));
         roaster.setCity(request.getParameter("city"));
         roaster.setCountry(request.getParameter("country"));
         String error;
+        int status = HttpServletResponse.SC_BAD_REQUEST;
         try {
             roaster.setFoundedYear(Integer.parseInt(request.getParameter("foundedYear")));
-            service.save(roaster);
+            service.save(roaster, expectedVersion);
             response.sendRedirect(request.getContextPath() + "/roasters");
             return;
         } catch (NumberFormatException e) {
             error = "Введите год основания целым числом.";
+        } catch (CatalogConflictException e) {
+            error = e.getMessage();
+            status = HttpServletResponse.SC_CONFLICT;
+            request.setAttribute("editConflict", true);
         } catch (CatalogException e) {
             error = e.getMessage();
         }
-        response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+        response.setStatus(status);
         request.setAttribute("error", error);
         showForm(request, response, roaster);
     }

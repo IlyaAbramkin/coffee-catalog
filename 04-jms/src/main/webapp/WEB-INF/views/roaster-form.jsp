@@ -17,10 +17,14 @@
 <c:if test="${not empty error}">
     <p class="error"><c:out value="${error}"/></p>
 </c:if>
+<c:if test="${editConflict}">
+    <p><a href="${roastersUrl}?action=edit&amp;id=${roaster.id}">Открыть актуальную запись</a></p>
+</c:if>
 <form method="post" action="${roastersUrl}">
     <input type="hidden" name="action" value="save">
     <c:if test="${not empty roaster.id}">
         <input type="hidden" name="id" value="${roaster.id}">
+        <input type="hidden" name="version" value="<c:out value="${submitted ? param.version : roaster.version}"/>">
     </c:if>
     <p>
         <label for="name">Название</label>

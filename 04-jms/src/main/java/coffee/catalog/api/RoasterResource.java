@@ -1,6 +1,7 @@
 package coffee.catalog.api;
 
 import coffee.catalog.model.Roaster;
+import coffee.catalog.service.CatalogConflictException;
 import coffee.catalog.service.CatalogException;
 import coffee.catalog.service.RoasterService;
 import jakarta.ejb.EJB;
@@ -45,16 +46,16 @@ public class RoasterResource {
     }
 
     @POST
-    public Response create(Roaster roaster, @Context UriInfo uriInfo) {
-        if (roaster == null) {
+    public Response create(RoasterRequest request, @Context UriInfo uriInfo) {
+        if (request == null) {
             return Response.status(Response.Status.BAD_REQUEST)
                     .entity("Передайте данные обжарщика.")
                     .type(MediaType.TEXT_PLAIN_TYPE)
                     .build();
         }
-        roaster.setId(null);
+        Roaster roaster;
         try {
-            service.save(roaster);
+            roaster = service.save(request.toRoaster(null), null);
         } catch (CatalogException e) {
             return Response.status(Response.Status.BAD_REQUEST)
                     .entity(e.getMessage())
@@ -68,29 +69,33 @@ public class RoasterResource {
 
     @PUT
     @Path("/{id}")
-    public Response update(@PathParam("id") Long id, Roaster roaster) {
+    public Response update(@PathParam("id") Long id, RoasterRequest request) {
         if (service.find(id) == null) {
             return Response.status(Response.Status.NOT_FOUND)
                     .entity(NOT_FOUND)
                     .type(MediaType.TEXT_PLAIN_TYPE)
                     .build();
         }
-        if (roaster == null) {
+        if (request == null) {
             return Response.status(Response.Status.BAD_REQUEST)
                     .entity("Передайте данные обжарщика.")
                     .type(MediaType.TEXT_PLAIN_TYPE)
                     .build();
         }
-        roaster.setId(id);
         try {
-            service.save(roaster);
+            Roaster current = service.save(request.toRoaster(id), request.requireVersion());
+            return Response.ok(current).build();
+        } catch (CatalogConflictException e) {
+            return Response.status(Response.Status.CONFLICT)
+                    .entity(e.getMessage())
+                    .type(MediaType.TEXT_PLAIN_TYPE)
+                    .build();
         } catch (CatalogException e) {
             return Response.status(Response.Status.BAD_REQUEST)
                     .entity(e.getMessage())
                     .type(MediaType.TEXT_PLAIN_TYPE)
                     .build();
         }
-        return Response.ok(roaster).build();
     }
 
     @DELETE
